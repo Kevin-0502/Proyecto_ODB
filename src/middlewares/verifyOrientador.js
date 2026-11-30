@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import OrientadorEquipo from '../models/OrientadorEquipo.js';
 import Equipo from '../models/Equipo.js';
 import Orientador from '../models/Orientador.js';
+import Categoria from '../models/Categoria.js';
 
 // T-B44: protege las rutas /api/orientador/...
 // 1. Token firmado con JWT_SECRET_ORIENTADOR (un token de admin no pasa -> 401).
@@ -40,7 +41,9 @@ const verifyOrientador = async (req, res, next) => {
                     model: Equipo,
                     as: 'equipo',
                     where: { activo: true },
-                    attributes: ['id_equipo', 'nombre', 'id_categoria']
+                    attributes: ['id_equipo', 'nombre', 'id_categoria'],
+                    // Nombre de la categoría: equipos con el mismo nombre se distinguen por ella
+                    include: [{ model: Categoria, as: 'categoria', attributes: ['nombre'] }]
                 },
                 {
                     model: Orientador,
@@ -63,6 +66,7 @@ const verifyOrientador = async (req, res, next) => {
                 id_equipo: a.equipo.id_equipo,
                 nombre: a.equipo.nombre,
                 id_categoria: a.equipo.id_categoria,
+                nombre_categoria: a.equipo.categoria?.nombre?.trim() || null,
                 rol: a.rol
             }))
         };
