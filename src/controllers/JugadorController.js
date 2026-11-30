@@ -7,7 +7,8 @@ import validations, { validarAnioNacimiento } from "../utils/validations.js";
 const { validate_DUI } = validations();
 
 // T-B40: filtro opcional ?tienenFoto=true|false sobre la columna foto_actual
-const fotoWhere = (tienenFoto) => {
+// (exportado para reutilizarlo en los endpoints del orientador, T-B50)
+export const fotoWhere = (tienenFoto) => {
     if (tienenFoto === "true") return literal("DATALENGTH(foto_actual) > 0");
     if (tienenFoto === "false") return literal("(foto_actual IS NULL OR DATALENGTH(foto_actual) = 0)");
     return null;
