@@ -13,15 +13,42 @@ const fotoWhere = (tienenFoto) => {
     return null;
 };
 
-export const getJugadores = async (req, res, next) => {
+export const getJugadores = (req, res) => consultarJugadores(req, res);
+
+export const getMisJugadores = (req, res) => {
+    const idsEquipo = req.user.equipos.map((equipo) => equipo.id_equipo);
+
+    if (idsEquipo.length === 0) {
+        return res.json({ jugadores: [] });
+    }
+
+    return consultarJugadores(req, res, idsEquipo);
+};
+
+const consultarJugadores = async (req, res, idsEquipo = null) => {
+    const filtroFoto = fotoWhere(req.query.tienenFoto);
+
     try {
-        // Solo los campos necesarios para la tabla y filtros del frontend
-        const fotoCond = fotoWhere(req.query.tienenFoto);
         const jugadores = await Jugador.findAll({
-            ...(fotoCond ? { where: { [Op.and]: [fotoCond] } } : {}),
+            where: {
+                ...(filtroFoto ? { [Op.and]: [filtroFoto] } : {}),
+                ...(idsEquipo ? { id_equipo: { [Op.in]: idsEquipo } } : {}),
+            },
             attributes: [
-                "id_jugador", "nombre1", "nombre2", "apellido1", "apellido2", "fecha_nacimiento", "activo", "id_equipo",
-                [literal("CASE WHEN DATALENGTH(foto_actual) > 0 THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END"), "tiene_foto"],
+                "id_jugador",
+                "nombre1",
+                "nombre2",
+                "apellido1",
+                "apellido2",
+                "fecha_nacimiento",
+                "activo",
+                "id_equipo",
+                [
+                    literal(
+                        "CASE WHEN DATALENGTH(foto_actual) > 0 THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END"
+                    ),
+                    "tiene_foto",
+                ],
             ],
             include: [
                 {
@@ -38,20 +65,17 @@ export const getJugadores = async (req, res, next) => {
                 },
             ],
         });
-        if (jugadores.length === 0) {
-            return res.status(404).json({
-                message: "No hay jugadores registrados",
-            });
+
+        if (idsEquipo === null && jugadores.length === 0) {
+            return res.status(404).json({ message: "No hay jugadores registrados" });
         }
 
         return res.status(200).json({
             message: "Jugadores registrados",
             jugadores,
         });
-    } catch (error) {
-        return res.status(500).json({
-            message: "Error al obtener los jugadores",
-        });
+    } catch {
+        return res.status(500).json({ message: "Error al obtener los jugadores" });
     }
 };
 
