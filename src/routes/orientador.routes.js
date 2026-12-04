@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { getMisJugadores } from '../controllers/JugadorController.js';
+
 const router = Router();
 
 // T-B44: rutas del rol orientador.
@@ -11,5 +13,7 @@ const router = Router();
 router.get('/mis_equipos', (req, res) => {
     return res.json({ success: true, equipos: req.user.equipos });
 });
+
+router.get("/mis_jugadores", getMisJugadores);
 
 export default router;
