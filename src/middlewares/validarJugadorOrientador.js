@@ -39,4 +39,13 @@ const validarJugadorOrientador = async (req, res, next) => {
     }
 };
 
+// T-B49: el orientador edita los datos del jugador pero no lo cambia de equipo
+// (la categoría sale del equipo, así que tampoco cambia). La foto no se cambia por esta vía.
+// Uso: router.put('/update_jugador', validarJugadorOrientador, bloquearCambioEquipo, updateJugador)
+export const bloquearCambioEquipo = (req, res, next) => {
+    req.body.id_equipo = req.jugador.id_equipo;
+    delete req.body.foto_actual;
+    next();
+};
+
 export default validarJugadorOrientador;
