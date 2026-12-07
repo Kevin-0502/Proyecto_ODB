@@ -24,6 +24,9 @@ const validarEquipoOrientador = (req, res, next) => {
         });
     }
 
+    // Si vino en el body (ej. add_jugador), el controller usa el id ya validado
+    if (req.body?.id_equipo !== undefined) req.body.id_equipo = equipo.id_equipo;
+
     req.equipo = equipo;
     next();
 };

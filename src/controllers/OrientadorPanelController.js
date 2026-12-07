@@ -40,6 +40,7 @@ export const getJugadoresDeMiEquipo = async (req, res) => {
         // Un equipo sin jugadores no es un error: lista vacía
         return res.status(200).json({ success: true, equipo: req.equipo, jugadores });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({ success: false, message: 'Error al obtener los jugadores del equipo' });
     }
 };
@@ -49,16 +50,14 @@ export const getOrientadoresDeMiEquipo = async (req, res) => {
     try {
         const asignaciones = await OrientadorEquipo.findAll({
             where: { id_equipo: req.equipo.id_equipo },
-            include: [{
-                model: Orientador,
-                as: 'orientador',
-                // Sin la foto (pesada); se consulta aparte si hace falta
-                attributes: { exclude: ['foto_orientador'] }
-            }]
+            // Lista blanca: nunca el DUI (es la contraseña del orientador) ni datos personales
+            attributes: ['rol'],
+            include: [{ model: Orientador, as: 'orientador', attributes: ['nombre_orientador'] }]
         });
 
         return res.status(200).json({ success: true, equipo: req.equipo, orientadores: asignaciones });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({ success: false, message: 'Error al obtener los orientadores del equipo' });
     }
 };
