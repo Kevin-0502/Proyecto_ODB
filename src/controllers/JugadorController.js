@@ -2,7 +2,7 @@ import Jugador from "../models/Jugador.js";
 import Equipo from "../models/Equipo.js";
 import Categoria from "../models/Categoria.js";
 import { Op, literal } from "sequelize";
-import validations, { validarAnioNacimiento } from "../utils/validations.js";
+import validations, { validarAnioNacimiento, validarFotoBase64 } from "../utils/validations.js";
 
 const { validate_DUI } = validations();
 
@@ -650,6 +650,13 @@ export const updateFotoJugador = async (req, res, next) => {
             });
         }
 
+        const validacionFoto = validarFotoBase64(foto_actual);
+        if (!validacionFoto.valido) {
+            return res.status(400).json({
+                message: validacionFoto.mensaje,
+            });
+        }
+
         const jugador = await Jugador.findOne({ where: { id_jugador } });
 
         if (!jugador) {
@@ -658,8 +665,7 @@ export const updateFotoJugador = async (req, res, next) => {
             });
         }
 
-        const fotoBuffer = Buffer.from(foto_actual, "base64");
-        await jugador.update({ foto_actual: fotoBuffer });
+        await jugador.update({ foto_actual: validacionFoto.buffer });
 
         return res.status(200).json({
             message: "Foto actualizada con éxito",
