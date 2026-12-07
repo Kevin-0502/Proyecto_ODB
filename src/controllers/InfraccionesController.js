@@ -21,8 +21,7 @@ export const list_infracciones = async (req, res, next) => {
         console.error('Error al listar las infracciones: ', error.message)
 
         return res.status(500).json({
-            message: 'Error al listar las infracciones',
-            error: error.message
+            message: 'Error al listar las infracciones'
         })
     }
 }
@@ -90,8 +89,7 @@ export const update_infraccion = async (req, res, next) => {
         console.error('Error al actualizar la infracción: ', error.message)
 
         return res.status(500).json({
-            message: 'Error al actualizar la infracción',
-            error: error.message
+            message: 'Error al actualizar la infracción'
         })
     }
 }
@@ -140,8 +138,7 @@ export const list_infracciones_jugadores = async (req, res, next) => {
         console.error('Error al listar las infracciones de los jugadores: ', error.message)
 
         return res.status(500).json({
-            message: 'Error al listar las infracciones de los jugadores',
-            error: error.message
+            message: 'Error al listar las infracciones de los jugadores'
         })
     }
 }
@@ -199,8 +196,7 @@ export const asignar_infraccion_jugador = async (req, res, next) => {
         console.error('Error al asignar la infraccion al jugador: ', error.message)
 
         return res.status(500).json({
-            message: 'Error al asignar la infraccion al jugador',
-            error: error.message
+            message: 'Error al asignar la infraccion al jugador'
         })
     }
 }
@@ -255,8 +251,7 @@ export const update_infraccion_jugador = async (req, res, next) => {
         console.error('Error al actualizar la infraccion al jugador: ', error.message)
 
         return res.status(500).json({
-            message: 'Error al actualizar la infraccion al jugador',
-            error: error.message
+            message: 'Error al actualizar la infraccion al jugador'
         })
     }
 }
@@ -295,8 +290,7 @@ export const delete_infraccion_jugador = async (req, res, next) => {
         console.error('Error al eliminar la infracción del jugador: ', error.message)
 
         return res.status(500).json({
-            message: 'Error al eliminar la infracción del jugador',
-            error: error.message
+            message: 'Error al eliminar la infracción del jugador'
         })
     }
 }
@@ -352,8 +346,7 @@ export const list_infracciones_orientadores = async (req, res, next) => {
         const errorMsg = error.original?.errors?.[0]?.message || error.original?.message || error.message || error.toString();
         console.error('Error al listar las infracciones de los orientadores: ', errorMsg);
         return res.status(500).json({
-            message: 'Error al listar las infracciones de los orientadores',
-            error: errorMsg
+            message: 'Error al listar las infracciones de los orientadores'
         });
     }
 };
@@ -404,8 +397,7 @@ export const asignar_infraccion_orientador = async (req, res, next) => {
         const errorMsg = error.original?.errors?.[0]?.message || error.original?.message || error.message || error.toString();
         console.error('Error al asignar la infracción al orientador: ', errorMsg);
         return res.status(500).json({
-            message: 'Error al asignar la infracción al orientador',
-            error: errorMsg
+            message: 'Error al asignar la infracción al orientador'
         });
     }
 };
@@ -444,8 +436,7 @@ export const update_infraccion_orientador = async (req, res, next) => {
         const errorMsg = error.original?.errors?.[0]?.message || error.original?.message || error.message || error.toString();
         console.error('Error al actualizar la infracción al orientador: ', errorMsg);
         return res.status(500).json({
-            message: 'Error al actualizar la infracción al orientador',
-            error: errorMsg
+            message: 'Error al actualizar la infracción al orientador'
         });
     }
 };
@@ -483,8 +474,7 @@ export const delete_infraccion_orientador = async (req, res, next) => {
         const errorMsg = error.original?.errors?.[0]?.message || error.original?.message || error.message || error.toString();
         console.error('Error al eliminar la infracción del orientador: ', errorMsg);
         return res.status(500).json({
-            message: 'Error al eliminar la infracción del orientador',
-            error: errorMsg
+            message: 'Error al eliminar la infracción del orientador'
         });
     }
 };

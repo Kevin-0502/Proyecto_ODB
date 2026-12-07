@@ -76,9 +76,9 @@ export const addCategoria = async (req, res, next) => {
                 message: 'Ya existe una categoría con ese identificador, intente de nuevo'
             })
         }
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al agregar la categoria',
-            error: error.message
+            message: 'Error al agregar la categoria'
         })
     }
 }
@@ -143,9 +143,9 @@ export const updateCategoria = async (req, res, next) => {
             equiposAfectados: equiposAfectados
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al eliminar la categoria',
-            error: error.message
+            message: 'Error al eliminar la categoria'
         })
     }
 }
@@ -178,9 +178,9 @@ export const deleteCategoria = async (req, res, next) => {
             message: 'Categoria eliminada con exito'
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al actualizar la categoria',
-            error: error.message
+            message: 'Error al actualizar la categoria'
         })
     }
 }

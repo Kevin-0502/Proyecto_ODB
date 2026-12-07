@@ -49,9 +49,9 @@ export const getEquipos = async (req, res, next) => {
             equipos: equipos
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al obtener los equipos',
-            error: error.message
+            message: 'Error al obtener los equipos'
         })
     }
 }
@@ -113,9 +113,9 @@ export const addEquipo = async (req, res, next) => {
                 message: 'Ya existe un equipo con ese identificador, intente de nuevo'
             })
         }
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al agregar el equipo',
-            error: error.message
+            message: 'Error al agregar el equipo'
         })
     }
 }
@@ -168,9 +168,9 @@ export const updateEquipo = async (req, res, next) => {
             message: 'Equipo actualizado con exito'
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al actualizar el equipo',
-            error: error.message
+            message: 'Error al actualizar el equipo'
         })
     }
 }
@@ -203,9 +203,9 @@ export const deleteEquipo = async (req, res, next) => {
             message: 'Equipo eliminado con exito'
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al eliminar el equipo',
-            error: error.message
+            message: 'Error al eliminar el equipo'
         })
     }
 }

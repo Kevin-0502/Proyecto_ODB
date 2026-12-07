@@ -11,9 +11,9 @@ export const getTorneos = async (req, res, next) => {
             torneos: torneos
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al obtener los torneos',
-            error: error.message
+            message: 'Error al obtener los torneos'
         });
     }
 };
@@ -106,9 +106,9 @@ export const addTorneo = async (req, res, next) => {
                 message: 'Ya existe un torneo con ese identificador, intente de nuevo'
             });
         }
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al agregar el torneo',
-            error: error.message
+            message: 'Error al agregar el torneo'
         });
     }
 };
@@ -206,9 +206,9 @@ export const updateTorneo = async (req, res, next) => {
             message: 'Torneo actualizado con exito'
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al actualizar el torneo',
-            error: error.message
+            message: 'Error al actualizar el torneo'
         });
     }
 };
@@ -243,9 +243,9 @@ export const deleteTorneo = async (req, res, next) => {
             message: 'Torneo eliminado con éxito'
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al eliminar el torneo',
-            error: error.message
+            message: 'Error al eliminar el torneo'
         });
     }
 };
@@ -292,9 +292,9 @@ export const asignarCategoriaATorneo = async (req, res, next) => {
 
         return res.status(201).json({ message: 'Categoria asignada al torneo con exito' });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al asignar la categoria al torneo',
-            error: error.message
+            message: 'Error al asignar la categoria al torneo'
         });
     }
 };
@@ -330,9 +330,9 @@ export const removeCategoriaDeTorneo = async (req, res, next) => {
 
         return res.status(200).json({ message: 'Categoría desasignada del torneo con éxito' });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al desasignar la categoría del torneo',
-            error: error.message
+            message: 'Error al desasignar la categoría del torneo'
         });
     }
 };
@@ -361,9 +361,9 @@ export const updateParticipacion = async (req, res, next) => {
             message: 'Participación de la categoria actualizada con éxito'
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al actualizar la participación de la categoria',
-            error: error.message
+            message: 'Error al actualizar la participación de la categoria'
         });
     }
 };
@@ -391,9 +391,9 @@ export const getCategoriasAsignadasTorneo = async (req, res, next) => {
             }))
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al obtener las categorías del torneo',
-            error: error.message
+            message: 'Error al obtener las categorías del torneo'
         });
     }
 };

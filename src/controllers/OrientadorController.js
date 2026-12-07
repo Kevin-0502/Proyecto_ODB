@@ -25,9 +25,9 @@ export const getOrientadores = async (req, res, next) => {
             orientadores
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al obtener los orientadores',
-            error: error.message
+            message: 'Error al obtener los orientadores'
         })
     }
 }
@@ -114,9 +114,9 @@ export const addOrientador = async (req, res, next) => {
             message: 'Orientador registrado con exito'
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al agregar el orientador',
-            error: error.message
+            message: 'Error al agregar el orientador'
         })
     }
 }
@@ -193,9 +193,9 @@ export const updateOrientador = async (req, res, next) => {
             message: 'Orientador actualizado con exito'
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al actualizar el orientador',
-            error: error.message
+            message: 'Error al actualizar el orientador'
         })
     }
 }
@@ -243,9 +243,9 @@ export const deleteOrientador = async (req, res, next) => {
             asignaciones_eliminadas
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al eliminar el orientador',
-            error: error.message
+            message: 'Error al eliminar el orientador'
         })
     }
 }
@@ -294,9 +294,9 @@ export const asignarOrientadorEquipo = async (req, res, next) => {
             message: 'Orientador asignado al equipo con exito'
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al asignar el orientador al equipo',
-            error: error.message
+            message: 'Error al asignar el orientador al equipo'
         })
     }
 }
@@ -326,9 +326,9 @@ export const removeOrientadorEquipo = async (req, res, next) => {
             message: 'Asignación eliminada con exito'
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al eliminar la asignación',
-            error: error.message
+            message: 'Error al eliminar la asignación'
         })
     }
 }
@@ -360,9 +360,9 @@ export const getEquiposByOrientador = async (req, res, next) => {
             equipos: asignaciones
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al obtener los equipos del orientador',
-            error: error.message
+            message: 'Error al obtener los equipos del orientador'
         })
     }
 }
@@ -394,9 +394,9 @@ export const getOrientadoresByEquipo = async (req, res, next) => {
             orientadores: asignaciones
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al obtener los orientadores del equipo',
-            error: error.message
+            message: 'Error al obtener los orientadores del equipo'
         })
     }
 }
@@ -430,9 +430,9 @@ export const getFotoOrientador = async (req, res, next) => {
                 : (foto_orientador ?? null),
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al obtener la fotografía del orientador',
-            error: error.message
+            message: 'Error al obtener la fotografía del orientador'
         })
     }
 }
@@ -464,9 +464,9 @@ export const updateFotoOrientador = async (req, res, next) => {
             message: 'Fotografía del orientador actualizada con éxito'
         })
     } catch (error) {
+        console.error(error)
         return res.status(500).json({
-            message: 'Error al actualizar la fotografía del orientador',
-            error: error.message
+            message: 'Error al actualizar la fotografía del orientador'
         })
     }
 }

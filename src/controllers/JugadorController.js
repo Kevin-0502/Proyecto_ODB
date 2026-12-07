@@ -257,9 +257,9 @@ export const addJugador = async (req, res, next) => {
                 message: "Ya existe un jugador con ese identificador, intente de nuevo",
             });
         }
+        console.error(error);
         return res.status(500).json({
             message: "Error al agregar el jugador",
-            error: error.message,
         });
     }
 };
@@ -390,9 +390,9 @@ export const updateJugador = async (req, res, next) => {
             jugador: jugador, // aquí está el jugador actualizado
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al actualizar el jugador",
-            error: error.message,
         });
     }
 };
@@ -425,9 +425,9 @@ export const deleteJugador = async (req, res, next) => {
             message: "Jugador eliminado con exito",
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al eliminar el jugador",
-            error: error.message,
         });
     }
 };
@@ -465,9 +465,9 @@ export const JugadorByID = async (req, res, next) => {
             jugador: [jugador],
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al obtener el jugador por su id",
-            error: error.message,
         });
     }
 };
@@ -531,9 +531,9 @@ export const JugadorByFullName = async (req, res, next) => {
             jugador: jugador,
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al obtener el jugador por su nombre completo",
-            error: error.message,
         });
     }
 };
@@ -563,9 +563,9 @@ export const JugadorByEquipo = async (req, res, next) => {
             jugador: jugadores,
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al obtener el jugador",
-            error: error.message,
         });
     }
 };
@@ -605,9 +605,9 @@ export const JugadorByCategoria = async (req, res, next) => {
             jugador: jugadores,
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al obtener el jugador",
-            error: error.message,
         });
     }
 };
@@ -634,9 +634,10 @@ export const getFotoJugador = async (req, res, next) => {
                 : (foto ?? null),
         });
     } catch (error) {
+        console.error(error);
         return res
             .status(500)
-            .json({ message: "Error al obtener la foto", error: error.message });
+            .json({ message: "Error al obtener la foto" });
     }
 };
 
@@ -665,9 +666,9 @@ export const updateFotoJugador = async (req, res, next) => {
             message: "Foto actualizada con éxito",
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al actualizar la foto",
-            error: error.message,
         });
     }
 };
@@ -726,9 +727,9 @@ export const ChangeJugadorEquipo = async (req, res, next) => {
             message: "Cambio de equipo exitoso",
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al cambiar al jugador de equipo",
-            error: error.message,
         });
     }
 };
@@ -762,9 +763,9 @@ export const setJugadorActivo = async (req, res, next) => {
             message: `Jugador ${activo ? "activado" : "desactivado"} con exito`,
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al cambiar el estado del jugador",
-            error: error.message,
         });
     }
 };
@@ -790,9 +791,9 @@ export const setJugadoresActivo = async (req, res, next) => {
             afectados: afectados,
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al cambiar el estado de los jugadores",
-            error: error.message,
         });
     }
 };
@@ -826,9 +827,9 @@ export const setJugadoresEquipoActivo = async (req, res, next) => {
             afectados: afectados,
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
             message: "Error al cambiar el estado de los jugadores del equipo",
-            error: error.message,
         });
     }
 };

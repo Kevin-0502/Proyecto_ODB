@@ -111,8 +111,7 @@ export const list_jornadas = async (req, res, next) => {
         console.error('Error al listar las jornadas: ', error.message);
 
         return res.status(500).json({
-            message: 'Error al listar las jornadas',
-            error: error.message
+            message: 'Error al listar las jornadas'
         });
     }
 };
@@ -138,8 +137,7 @@ export const jornada_actual = async (req, res, next) => {
         console.error('Error al obtener la jornada actual: ', error.message);
 
         return res.status(500).json({
-            message: 'Error al obtener la jornada actual',
-            error: error.message
+            message: 'Error al obtener la jornada actual'
         });
     }
 };
@@ -189,8 +187,7 @@ export const suspensiones_jugadores = async (req, res, next) => {
         console.error('Error al calcular las suspensiones de los jugadores: ', error.message);
 
         return res.status(500).json({
-            message: 'Error al calcular las suspensiones de los jugadores',
-            error: error.message
+            message: 'Error al calcular las suspensiones de los jugadores'
         });
     }
 };
@@ -239,8 +236,7 @@ export const suspensiones_orientadores = async (req, res, next) => {
         console.error('Error al calcular las suspensiones de los orientadores: ', error.message);
 
         return res.status(500).json({
-            message: 'Error al calcular las suspensiones de los orientadores',
-            error: error.message
+            message: 'Error al calcular las suspensiones de los orientadores'
         });
     }
 };
