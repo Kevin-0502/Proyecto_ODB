@@ -61,6 +61,7 @@ import {
     suspensiones_orientadores
 } from '../controllers/JornadaController.js';
 import verifyToken from '../middlewares/verifyToken.js';
+import validarFoto from '../middlewares/validarFoto.js';
 import limiteLoginOrientador from '../middlewares/limiteLoginOrientador.js';
 import { login, loginOrientador } from '../controllers/AuthController.js';
 
@@ -82,7 +83,7 @@ router.get('/api/test', (req, res) => {
 router.get('/api/list_jugadores', verifyToken, getJugadores)
 router.post('/api/add_jugador', verifyToken, addJugador)
 router.put('/api/update_jugador', verifyToken, updateJugador)
-router.put('/api/update_foto_jugador', verifyToken, updateFotoJugador)
+router.put('/api/update_foto_jugador', verifyToken, validarFoto, updateFotoJugador)
 router.post('/api/get_foto_jugador', verifyToken, getFotoJugador)
 router.post('/api/get_jugador_editar', verifyToken, getJugadorParaEditar)
 router.delete('/api/delete_jugador', verifyToken, deleteJugador)

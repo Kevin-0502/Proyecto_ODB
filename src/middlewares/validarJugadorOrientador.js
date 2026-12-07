@@ -29,6 +29,7 @@ const validarJugadorOrientador = async (req, res, next) => {
             });
         }
 
+        req.body.id_jugador = id_jugador;
         req.jugador = jugador;
         next();
     } catch (error) {
