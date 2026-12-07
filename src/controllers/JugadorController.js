@@ -344,6 +344,27 @@ export const updateJugador = async (req, res, next) => {
             });
         }
 
+        // T-B41: validar el año de nacimiento contra la categoría del equipo destino.
+        // Solo si cambia el año o el equipo: muchos jugadores ya registrados quedaron fuera
+        // del rango al pasar el año y deben poder editarse sin tocar esos datos.
+        const cambiaAnioOEquipo =
+            String(id_equipo).trim() !== String(jugador.id_equipo).trim() ||
+            String(fecha_nacimiento).slice(0, 4) !==
+                String(new Date(jugador.fecha_nacimiento).getUTCFullYear());
+
+        if (cambiaAnioOEquipo) {
+            const categoria = await Categoria.findOne({
+                where: { id_categoria: equipo.id_categoria },
+            });
+
+            const validacionEdad = validarAnioNacimiento(fecha_nacimiento, categoria);
+            if (!validacionEdad.valido) {
+                return res.status(400).json({
+                    message: validacionEdad.mensaje,
+                });
+            }
+        }
+
         await jugador.update({
             nombre1: nombre1,
             nombre2: nombre2,
