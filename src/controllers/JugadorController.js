@@ -7,7 +7,8 @@ import validations, { validarAnioNacimiento } from "../utils/validations.js";
 const { validate_DUI } = validations();
 
 // T-B40: filtro opcional ?tienenFoto=true|false sobre la columna foto_actual
-const fotoWhere = (tienenFoto) => {
+// (exportado para reutilizarlo en los endpoints del orientador, T-B50)
+export const fotoWhere = (tienenFoto) => {
     if (tienenFoto === "true") return literal("DATALENGTH(foto_actual) > 0");
     if (tienenFoto === "false") return literal("(foto_actual IS NULL OR DATALENGTH(foto_actual) = 0)");
     return null;
@@ -342,6 +343,27 @@ export const updateJugador = async (req, res, next) => {
             return res.status(404).json({
                 message: "Este equipo no esta registrado, por favor verifique",
             });
+        }
+
+        // T-B41: validar el año de nacimiento contra la categoría del equipo destino.
+        // Solo si cambia el año o el equipo: muchos jugadores ya registrados quedaron fuera
+        // del rango al pasar el año y deben poder editarse sin tocar esos datos.
+        const cambiaAnioOEquipo =
+            String(id_equipo).trim() !== String(jugador.id_equipo).trim() ||
+            String(fecha_nacimiento).slice(0, 4) !==
+                String(new Date(jugador.fecha_nacimiento).getUTCFullYear());
+
+        if (cambiaAnioOEquipo) {
+            const categoria = await Categoria.findOne({
+                where: { id_categoria: equipo.id_categoria },
+            });
+
+            const validacionEdad = validarAnioNacimiento(fecha_nacimiento, categoria);
+            if (!validacionEdad.valido) {
+                return res.status(400).json({
+                    message: validacionEdad.mensaje,
+                });
+            }
         }
 
         await jugador.update({

@@ -64,10 +64,12 @@ app.use(cors({
 }));
 
 //routes
-app.use(routes);
-
-// T-B44: rutas del rol orientador (router separado, antes del 404)
+// T-B44: rutas del rol orientador (router separado).
+// T-B44.2: van ANTES que las de admin, porque el router de admin protege todo /api
+// con verifyToken y bloquearía el token de orientador.
 app.use('/api/orientador', verifyOrientador, orientadorRoutes);
+
+app.use(routes);
 
 // 404 — ruta no encontrada
 app.use((req, res) => {
