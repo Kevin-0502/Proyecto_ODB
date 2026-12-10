@@ -1,5 +1,12 @@
 import { Router } from 'express';
-import { getMisJugadores } from '../controllers/JugadorController.js';
+import {
+    getMisJugadores,
+    getDetalleMiJugador,
+    getFotoMiJugador,
+    updateFotoMiJugador,
+    setMiJugadorActivo,
+    setMisJugadoresActivos,
+} from '../controllers/JugadorController.js';
 
 const router = Router();
 
@@ -15,5 +22,10 @@ router.get('/mis_equipos', (req, res) => {
 });
 
 router.get("/mis_jugadores", getMisJugadores);
+router.get("/mis_jugadores/:id_jugador", getDetalleMiJugador);
+router.get("/mis_jugadores/:id_jugador/foto", getFotoMiJugador);
+router.put("/mis_jugadores/:id_jugador/foto", updateFotoMiJugador);
+router.put("/mis_jugadores/:id_jugador/estado", setMiJugadorActivo);
+router.put("/mis_jugadores/estado", setMisJugadoresActivos);
 
 export default router;

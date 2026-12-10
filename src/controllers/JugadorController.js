@@ -25,6 +25,125 @@ export const getMisJugadores = (req, res) => {
     return consultarJugadores(req, res, idsEquipo);
 };
 
+const idsEquiposDelOrientador = (req) =>
+    (req.user?.equipos || []).map((equipo) => equipo.id_equipo);
+
+// Las rutas del orientador siempre limitan el jugador a un equipo asignado a su sesión.
+export const getDetalleMiJugador = async (req, res) => {
+    try {
+        const idsEquipo = idsEquiposDelOrientador(req);
+        const jugador = await Jugador.findOne({
+            where: {
+                id_jugador: req.params.id_jugador,
+                id_equipo: { [Op.in]: idsEquipo },
+            },
+            attributes: { exclude: ["foto_actual"] },
+            include: [{
+                model: Equipo,
+                as: "equipo",
+                attributes: ["id_equipo", "nombre", "id_categoria"],
+                include: [{
+                    model: Categoria,
+                    as: "categoria",
+                    attributes: ["id_categoria", "nombre"],
+                }],
+            }],
+        });
+
+        if (!jugador) {
+            return res.status(404).json({ message: "Jugador no encontrado en tus equipos." });
+        }
+        return res.json({ jugador });
+    } catch (error) {
+        return res.status(500).json({ message: "Error al obtener el detalle del jugador." });
+    }
+};
+
+export const getFotoMiJugador = async (req, res) => {
+    try {
+        const jugador = await Jugador.findOne({
+            attributes: ["foto_actual"],
+            where: {
+                id_jugador: req.params.id_jugador,
+                id_equipo: { [Op.in]: idsEquiposDelOrientador(req) },
+            },
+        });
+        if (!jugador) {
+            return res.status(404).json({ message: "Jugador no encontrado en tus equipos." });
+        }
+        const foto = jugador.foto_actual;
+        return res.json({ foto_actual: Buffer.isBuffer(foto) ? foto.toString("base64") : (foto ?? null) });
+    } catch (error) {
+        return res.status(500).json({ message: "Error al obtener la foto del jugador." });
+    }
+};
+
+export const updateFotoMiJugador = async (req, res) => {
+    try {
+        const { foto_actual } = req.body;
+        if (typeof foto_actual !== "string" || !foto_actual) {
+            return res.status(400).json({ message: "La foto del jugador es obligatoria." });
+        }
+        const jugador = await Jugador.findOne({
+            where: {
+                id_jugador: req.params.id_jugador,
+                id_equipo: { [Op.in]: idsEquiposDelOrientador(req) },
+            },
+        });
+        if (!jugador) {
+            return res.status(404).json({ message: "Jugador no encontrado en tus equipos." });
+        }
+        await jugador.update({ foto_actual: Buffer.from(foto_actual, "base64") });
+        return res.json({ message: "Foto del jugador actualizada." });
+    } catch (error) {
+        return res.status(500).json({ message: "Error al actualizar la foto del jugador." });
+    }
+};
+
+export const setMiJugadorActivo = async (req, res) => {
+    try {
+        const { activo } = req.body;
+        if (typeof activo !== "boolean") {
+            return res.status(400).json({ message: "El estado debe ser verdadero o falso." });
+        }
+        const jugador = await Jugador.findOne({
+            where: {
+                id_jugador: req.params.id_jugador,
+                id_equipo: { [Op.in]: idsEquiposDelOrientador(req) },
+            },
+        });
+        if (!jugador) {
+            return res.status(404).json({ message: "Jugador no encontrado en tus equipos." });
+        }
+        await jugador.update({ activo });
+        return res.json({ message: `Jugador ${activo ? "activado" : "desactivado"}.` });
+    } catch (error) {
+        return res.status(500).json({ message: "Error al cambiar el estado del jugador." });
+    }
+};
+
+export const setMisJugadoresActivos = async (req, res) => {
+    try {
+        const { ids_jugadores, activo } = req.body;
+        if (!Array.isArray(ids_jugadores) || ids_jugadores.length === 0 || typeof activo !== "boolean") {
+            return res.status(400).json({ message: "Selecciona jugadores y un estado válido." });
+        }
+        const idsUnicos = [...new Set(ids_jugadores)];
+        const where = {
+            id_jugador: { [Op.in]: idsUnicos },
+            id_equipo: { [Op.in]: idsEquiposDelOrientador(req) },
+        };
+        const jugadoresPermitidos = await Jugador.count({ where });
+        if (jugadoresPermitidos !== idsUnicos.length) {
+            return res.status(403).json({ message: "La selección incluye jugadores fuera de tus equipos." });
+        }
+        const [afectados] = await Jugador.update({ activo }, { where });
+        return res.json({ afectados, message: `${afectados} jugador(es) actualizados.` });
+    } catch (error) {
+        return res.status(500).json({ message: "Error al cambiar el estado de los jugadores." });
+    }
+};
+
 const consultarJugadores = async (req, res, idsEquipo = null) => {
     const filtroFoto = fotoWhere(req.query.tienenFoto);
 
