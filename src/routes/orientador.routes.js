@@ -1,7 +1,16 @@
 import { Router } from 'express';
 import validarEquipoOrientador from '../middlewares/validarEquipoOrientador.js';
+import validarJugadorOrientador, { bloquearCambioEquipo } from '../middlewares/validarJugadorOrientador.js';
+import validarJugadoresOrientador from '../middlewares/validarJugadoresOrientador.js';
 import { getJugadoresDeMiEquipo, getOrientadoresDeMiEquipo } from '../controllers/OrientadorPanelController.js';
-import { addJugador } from '../controllers/JugadorController.js';
+import {
+    addJugador,
+    getJugadorParaEditar,
+    updateJugador,
+    getFotoJugador,
+    setJugadorActivo,
+    setJugadoresActivo
+} from '../controllers/JugadorController.js';
 const router = Router();
 
 // T-B44: rutas del rol orientador.
@@ -25,5 +34,20 @@ router.get('/equipos/:id_equipo/orientadores', validarEquipoOrientador, getOrien
 
 // Agregar un jugador a uno de sus equipos (id_equipo en el body; misma lógica que el admin)
 router.post('/add_jugador', validarEquipoOrientador, addJugador);
+
+// T-B50: endpoints de un jugador, con las validaciones de T-B47 a T-B49.
+// Mismos nombres, métodos y body que las rutas del admin (reutilizan sus controladores).
+
+// T-B47: el jugador debe ser de alguno de sus equipos (403 si no). Body: { id_jugador }
+router.post('/get_jugador_editar', validarJugadorOrientador, getJugadorParaEditar);
+router.post('/get_foto_jugador', validarJugadorOrientador, getFotoJugador);
+// Body: { id_jugador, activo: true|false }
+router.put('/set_jugador_activo', validarJugadorOrientador, setJugadorActivo);
+
+// T-B47 + T-B49: edita los datos pero no cambia el equipo ni la categoría (ni la foto)
+router.put('/update_jugador', validarJugadorOrientador, bloquearCambioEquipo, updateJugador);
+
+// T-B48: todos los jugadores deben ser de sus equipos. Body: { ids_jugadores: [...], activo: true|false }
+router.put('/set_jugadores_activo', validarJugadoresOrientador, setJugadoresActivo);
 
 export default router;
