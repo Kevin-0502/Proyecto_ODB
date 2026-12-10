@@ -9,7 +9,13 @@ import {
     updateJugador,
     getFotoJugador,
     setJugadorActivo,
-    setJugadoresActivo
+    setJugadoresActivo,
+    getMisJugadores,
+    getDetalleMiJugador,
+    getFotoMiJugador,
+    updateFotoMiJugador,
+    setMiJugadorActivo,
+    setMisJugadoresActivos
 } from '../controllers/JugadorController.js';
 const router = Router();
 
@@ -49,5 +55,13 @@ router.put('/update_jugador', validarJugadorOrientador, bloquearCambioEquipo, up
 
 // T-B48: todos los jugadores deben ser de sus equipos. Body: { ids_jugadores: [...], activo: true|false }
 router.put('/set_jugadores_activo', validarJugadoresOrientador, setJugadoresActivo);
+
+// T-F50 / T-F52: rutas que usa el panel del orientador en el frontend
+router.get('/mis_jugadores', getMisJugadores);
+router.get('/mis_jugadores/:id_jugador', getDetalleMiJugador);
+router.get('/mis_jugadores/:id_jugador/foto', getFotoMiJugador);
+router.put('/mis_jugadores/:id_jugador/foto', updateFotoMiJugador);
+router.put('/mis_jugadores/:id_jugador/estado', setMiJugadorActivo);
+router.put('/mis_jugadores/estado', setMisJugadoresActivos);
 
 export default router;
