@@ -64,4 +64,10 @@ router.put('/mis_jugadores/:id_jugador/foto', updateFotoMiJugador);
 router.put('/mis_jugadores/:id_jugador/estado', setMiJugadorActivo);
 router.put('/mis_jugadores/estado', setMisJugadoresActivos);
 
+// T-B50: cualquier ruta inexistente del orientador responde 404 (y no cae en las de admin).
+// Debe quedar SIEMPRE al final: las rutas nuevas van arriba.
+router.use((req, res) => {
+    return res.status(404).json({ message: 'Ruta no encontrada' });
+});
+
 export default router;
