@@ -1,12 +1,16 @@
 import { Router } from 'express';
+import validarEquipoOrientador from '../middlewares/validarEquipoOrientador.js';
 import validarJugadorOrientador, { bloquearCambioEquipo } from '../middlewares/validarJugadorOrientador.js';
-import validarFoto from '../middlewares/validarFoto.js';
+import validarJugadoresOrientador from '../middlewares/validarJugadoresOrientador.js';
+import { getJugadoresDeMiEquipo, getOrientadoresDeMiEquipo } from '../controllers/OrientadorPanelController.js';
 import {
+    addJugador,
     getJugadorParaEditar,
     updateJugador,
     getFotoJugador,
     updateFotoJugador,
-    setJugadorActivo
+    setJugadorActivo,
+    setJugadoresActivo
 } from '../controllers/JugadorController.js';
 const router = Router();
 
@@ -21,11 +25,32 @@ router.get('/mis_equipos', (req, res) => {
     return res.json({ success: true, equipos: req.user.equipos });
 });
 
-// T-B47/T-B49/T-B51: edición de jugadores de sus equipos (mismos nombres y métodos que las rutas del admin)
+// T-B46: las rutas siguientes validan que el equipo pertenezca al orientador (403 si no)
+
+// Jugadores de uno de sus equipos (?estado=activo|inactivo, ?tienenFoto=true|false)
+router.get('/equipos/:id_equipo/jugadores', validarEquipoOrientador, getJugadoresDeMiEquipo);
+
+// Orientadores de uno de sus equipos (ficha colectiva)
+router.get('/equipos/:id_equipo/orientadores', validarEquipoOrientador, getOrientadoresDeMiEquipo);
+
+// Agregar un jugador a uno de sus equipos (id_equipo en el body; misma lógica que el admin)
+router.post('/add_jugador', validarEquipoOrientador, addJugador);
+
+// T-B50: endpoints de un jugador, con las validaciones de T-B47 a T-B49.
+// Mismos nombres, métodos y body que las rutas del admin (reutilizan sus controladores).
+
+// T-B47: el jugador debe ser de alguno de sus equipos (403 si no). Body: { id_jugador }
 router.post('/get_jugador_editar', validarJugadorOrientador, getJugadorParaEditar);
-router.put('/update_jugador', validarJugadorOrientador, bloquearCambioEquipo, updateJugador);
 router.post('/get_foto_jugador', validarJugadorOrientador, getFotoJugador);
-router.put('/update_foto_jugador', validarJugadorOrientador, validarFoto, updateFotoJugador);
+// Body: { id_jugador, foto_actual } (formato y tamaño se validan en el controlador, T-B51)
+router.put('/update_foto_jugador', validarJugadorOrientador, updateFotoJugador);
+// Body: { id_jugador, activo: true|false }
 router.put('/set_jugador_activo', validarJugadorOrientador, setJugadorActivo);
+
+// T-B47 + T-B49: edita los datos pero no cambia el equipo ni la categoría (ni la foto)
+router.put('/update_jugador', validarJugadorOrientador, bloquearCambioEquipo, updateJugador);
+
+// T-B48: todos los jugadores deben ser de sus equipos. Body: { ids_jugadores: [...], activo: true|false }
+router.put('/set_jugadores_activo', validarJugadoresOrientador, setJugadoresActivo);
 
 export default router;

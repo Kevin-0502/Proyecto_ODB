@@ -70,6 +70,67 @@ export const validarAnioNacimiento = (fecha_nacimiento, categoria) => {
     return { valido: true }
 }
 
+// T-B51: valida formato real (JPG/PNG por magic bytes) y tamaño máximo de una foto en Base64.
+// 5 MB binarios equivalen a ~6.7 MB en Base64, lo cual cubre fotos de alta calidad
+// tomadas con celular sin superar el límite de 10 MB de express.json.
+export const MAX_FOTO_BYTES = 5 * 1024 * 1024 // 5 MB
+
+export const validarFotoBase64 = (fotoBase64, maxBytes = MAX_FOTO_BYTES) => {
+    if (typeof fotoBase64 !== "string" || !fotoBase64.trim()) {
+        return { valido: false, mensaje: "La foto es requerida." }
+    }
+
+    // Limpiar prefijo data URI si el cliente lo incluye (ej. "data:image/jpeg;base64,...")
+    const base64Limpio = fotoBase64
+        .trim()
+        .replace(/^data:[^;]+;base64,/i, "")
+        .replace(/\s+/g, "")
+
+    if (!base64Limpio || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64Limpio)) {
+        return { valido: false, mensaje: "El formato de la imagen no es válido." }
+    }
+
+    const buffer = Buffer.from(base64Limpio, "base64")
+
+    if (buffer.length === 0) {
+        return { valido: false, mensaje: "La imagen está vacía." }
+    }
+
+    if (buffer.length > maxBytes) {
+        const maxMB = (maxBytes / (1024 * 1024)).toFixed(0)
+        return {
+            valido: false,
+            mensaje: `La imagen excede el tamaño máximo permitido (${maxMB} MB).`
+        }
+    }
+
+    const esJpg =
+        buffer.length >= 3 &&
+        buffer[0] === 0xff &&
+        buffer[1] === 0xd8 &&
+        buffer[2] === 0xff
+
+    const esPng =
+        buffer.length >= 8 &&
+        buffer[0] === 0x89 &&
+        buffer[1] === 0x50 &&
+        buffer[2] === 0x4e &&
+        buffer[3] === 0x47 &&
+        buffer[4] === 0x0d &&
+        buffer[5] === 0x0a &&
+        buffer[6] === 0x1a &&
+        buffer[7] === 0x0a
+
+    if (!esJpg && !esPng) {
+        return {
+            valido: false,
+            mensaje: "Formato de imagen no permitido. Solo se aceptan imágenes JPG o PNG."
+        }
+    }
+
+    return { valido: true, buffer }
+}
+
 export default validations
 
 

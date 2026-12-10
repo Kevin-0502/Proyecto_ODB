@@ -3,6 +3,7 @@ import Jugador from '../models/Jugador.js';
 // T-B47: valida que el jugador solicitado sea de un equipo del orientador logueado.
 // Se usa DESPUÉS de verifyOrientador, que deja en req.user.equipos los equipos
 // activos asignados al orientador (consultados en la BD en cada request).
+// Uso: router.post('/get_jugador_editar', validarJugadorOrientador, getJugadorParaEditar)
 const validarJugadorOrientador = async (req, res, next) => {
     const id_jugador = String(req.body?.id_jugador ?? '').trim();
 
@@ -39,8 +40,8 @@ const validarJugadorOrientador = async (req, res, next) => {
 };
 
 // T-B49: el orientador edita los datos del jugador pero no lo cambia de equipo
-// (la categoría sale del equipo, así que tampoco cambia). La foto solo entra por
-// update_foto_jugador, que pasa por validarFoto.
+// (la categoría sale del equipo, así que tampoco cambia). La foto no se cambia por esta vía.
+// Uso: router.put('/update_jugador', validarJugadorOrientador, bloquearCambioEquipo, updateJugador)
 export const bloquearCambioEquipo = (req, res, next) => {
     req.body.id_equipo = req.jugador.id_equipo;
     delete req.body.foto_actual;
