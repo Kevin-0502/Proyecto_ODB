@@ -1,16 +1,45 @@
 import Equipo from "../models/Equipo.js"
 import Categoria from "../models/Categoria.js"
+import OrientadorEquipo from "../models/OrientadorEquipo.js"
+import Orientador from "../models/Orientador.js"
 import { isNombreEquipoUnico } from "../utils/validations.js"
 
 export const getEquipos = async (req, res, next) => {
     try {
+        /* Filtro tri-estado vía boolean nuleable:
+         * ?soloActivos=true → activos | ?soloActivos=false → inactivos | ausente → todos
+         */
+        const { soloActivos } = req.query
+        let where
+        if (soloActivos === 'true') where = { activo: true }
+        else if (soloActivos === 'false') where = { activo: false }
+
         const equipos = await Equipo.findAll({
-            include: [{
-                model: Categoria,
-                as: 'categoria'
-            }]
+            where,
+            include: [
+                {
+                    model: Categoria,
+                    as: 'categoria'
+                },
+                {
+                    // Orientadores asignados al equipo. Solo se piden dui + nombre a propósito:
+                    // NO incluir 'foto_orientador'. Además de inflar el payload (BLOB), el modelo
+                    // mapea foto_orientador -> field:'foto', pero la .bak local tiene la columna
+                    // como 'foto_orientador', así que cualquier query que la traiga rompe local con
+                    // "Invalid column name 'foto'" (falso positivo: en la DB canónica la columna sí
+                    // es 'foto'). Limitando attributes acá el endpoint funciona en ambas.
+                    model: OrientadorEquipo,
+                    as: 'orientadores_asignados',
+                    include: [{
+                        model: Orientador,
+                        as: 'orientador',
+                        attributes: ['dui_orientador', 'nombre_orientador']
+                    }]
+                }
+            ]
         })
-        if (equipos.length === 0) {
+        // Lista filtrada vacía es un resultado válido (200 []); el 404 solo aplica sin filtro.
+        if (!where && equipos.length === 0) {
             return res.status(404).json({
                 message: 'No existen equipos registrados'
             })
@@ -49,7 +78,7 @@ export const addEquipo = async (req, res, next) => {
             })
         }
 
-        if (!await isNombreEquipoUnico(nombre)) {
+        if (!await isNombreEquipoUnico(nombre, id_categoria)) {
             return res.status(422).json({
                 message: 'Ya existe un equipo con ese nombre, por favor verifique'
             })
@@ -114,7 +143,7 @@ export const updateEquipo = async (req, res, next) => {
             })
         }
 
-        if (!await isNombreEquipoUnico(nombre, id_equipo)) {
+        if (!await isNombreEquipoUnico(nombre, id_categoria, id_equipo)) {
             return res.status(422).json({
                 message: 'Ya existe un equipo con ese nombre, por favor verifique'
             })

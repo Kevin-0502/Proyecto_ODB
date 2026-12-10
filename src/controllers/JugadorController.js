@@ -1,16 +1,29 @@
 import Jugador from "../models/Jugador.js";
 import Equipo from "../models/Equipo.js";
 import Categoria from "../models/Categoria.js";
-import { Op } from "sequelize";
-import validations from "../utils/validations.js";
+import { Op, literal } from "sequelize";
+import validations, { validarAnioNacimiento, validarFotoBase64 } from "../utils/validations.js";
 
 const { validate_DUI } = validations();
+
+// T-B40: filtro opcional ?tienenFoto=true|false sobre la columna foto_actual
+// (exportado para reutilizarlo en los endpoints del orientador, T-B50)
+export const fotoWhere = (tienenFoto) => {
+    if (tienenFoto === "true") return literal("DATALENGTH(foto_actual) > 0");
+    if (tienenFoto === "false") return literal("(foto_actual IS NULL OR DATALENGTH(foto_actual) = 0)");
+    return null;
+};
 
 export const getJugadores = async (req, res, next) => {
     try {
         // Solo los campos necesarios para la tabla y filtros del frontend
+        const fotoCond = fotoWhere(req.query.tienenFoto);
         const jugadores = await Jugador.findAll({
-            attributes: ["id_jugador", "nombre1", "nombre2", "apellido1", "apellido2", "fecha_nacimiento", "activo", "id_equipo"],
+            ...(fotoCond ? { where: { [Op.and]: [fotoCond] } } : {}),
+            attributes: [
+                "id_jugador", "nombre1", "nombre2", "apellido1", "apellido2", "fecha_nacimiento", "activo", "id_equipo",
+                [literal("CASE WHEN DATALENGTH(foto_actual) > 0 THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END"), "tiene_foto"],
+            ],
             include: [
                 {
                     model: Equipo,
@@ -31,6 +44,7 @@ export const getJugadores = async (req, res, next) => {
                 message: "No hay jugadores registrados",
             });
         }
+
         return res.status(200).json({
             message: "Jugadores registrados",
             jugadores,
@@ -146,6 +160,18 @@ export const addJugador = async (req, res, next) => {
         if (!equipo) {
             return res.status(404).json({
                 message: "Este equipo no esta registrado, por favor verifique",
+            });
+        }
+
+        // T-B41: validar el año de nacimiento contra la categoría del equipo destino
+        const categoria = await Categoria.findOne({
+            where: { id_categoria: equipo.id_categoria },
+        });
+
+        const validacionEdad = validarAnioNacimiento(fecha_nacimiento, categoria);
+        if (!validacionEdad.valido) {
+            return res.status(400).json({
+                message: validacionEdad.mensaje,
             });
         }
 
@@ -317,6 +343,27 @@ export const updateJugador = async (req, res, next) => {
             return res.status(404).json({
                 message: "Este equipo no esta registrado, por favor verifique",
             });
+        }
+
+        // T-B41: validar el año de nacimiento contra la categoría del equipo destino.
+        // Solo si cambia el año o el equipo: muchos jugadores ya registrados quedaron fuera
+        // del rango al pasar el año y deben poder editarse sin tocar esos datos.
+        const cambiaAnioOEquipo =
+            String(id_equipo).trim() !== String(jugador.id_equipo).trim() ||
+            String(fecha_nacimiento).slice(0, 4) !==
+                String(new Date(jugador.fecha_nacimiento).getUTCFullYear());
+
+        if (cambiaAnioOEquipo) {
+            const categoria = await Categoria.findOne({
+                where: { id_categoria: equipo.id_categoria },
+            });
+
+            const validacionEdad = validarAnioNacimiento(fecha_nacimiento, categoria);
+            if (!validacionEdad.valido) {
+                return res.status(400).json({
+                    message: validacionEdad.mensaje,
+                });
+            }
         }
 
         await jugador.update({
@@ -524,6 +571,8 @@ export const JugadorByEquipo = async (req, res, next) => {
 
         const where = { id_equipo };
         if (id_jugador) where.id_jugador = id_jugador;
+        const fotoCond = fotoWhere(req.query.tienenFoto);
+        if (fotoCond) where[Op.and] = [fotoCond];
 
         const jugadores = await Jugador.findAll({ where });
 
@@ -564,6 +613,8 @@ export const JugadorByCategoria = async (req, res, next) => {
 
         const where = { id_equipo: equipo.id_equipo };
         if (id_jugador) where.id_jugador = id_jugador;
+        const fotoCond = fotoWhere(req.query.tienenFoto);
+        if (fotoCond) where[Op.and] = [fotoCond];
 
         const jugadores = await Jugador.findAll({ where });
 
@@ -621,6 +672,13 @@ export const updateFotoJugador = async (req, res, next) => {
             });
         }
 
+        const validacionFoto = validarFotoBase64(foto_actual);
+        if (!validacionFoto.valido) {
+            return res.status(400).json({
+                message: validacionFoto.mensaje,
+            });
+        }
+
         const jugador = await Jugador.findOne({ where: { id_jugador } });
 
         if (!jugador) {
@@ -629,8 +687,7 @@ export const updateFotoJugador = async (req, res, next) => {
             });
         }
 
-        const fotoBuffer = Buffer.from(foto_actual, "base64");
-        await jugador.update({ foto_actual: fotoBuffer });
+        await jugador.update({ foto_actual: validacionFoto.buffer });
 
         return res.status(200).json({
             message: "Foto actualizada con éxito",
@@ -677,40 +734,16 @@ export const ChangeJugadorEquipo = async (req, res, next) => {
             });
         }
 
-        // Obtener la categoría del equipo destino para validar la edad
+        // T-B41: obtener la categoría del equipo destino y validar por año de nacimiento
         const categoria = await Categoria.findOne({
             where: { id_categoria: equipo.id_categoria },
         });
 
-        if (categoria && categoria.edadmin != null && categoria.edadmax != null) {
-            const fechaNacimiento = new Date(jugador.fecha_nacimiento);
-            const fechaActual = new Date();
-            let edadJugador =
-                fechaActual.getFullYear() - fechaNacimiento.getFullYear();
-
-            const mesActual = fechaActual.getMonth();
-            const diaActual = fechaActual.getDate();
-            const mesNacimiento = fechaNacimiento.getMonth();
-            const diaNacimiento = fechaNacimiento.getDate();
-
-            if (
-                mesActual < mesNacimiento ||
-                (mesActual === mesNacimiento && diaActual < diaNacimiento)
-            ) {
-                edadJugador--;
-            }
-
-            if (edadJugador > categoria.edadmax) {
-                return res.status(400).json({
-                    message: `Este jugador tiene ${edadJugador} años y sobrepasa la edad máxima (${categoria.edadmax}) de esta categoría`,
-                });
-            }
-
-            if (edadJugador < categoria.edadmin) {
-                return res.status(400).json({
-                    message: `Este jugador tiene ${edadJugador} años y no cumple la edad mínima (${categoria.edadmin}) de esta categoría`,
-                });
-            }
+        const validacionEdad = validarAnioNacimiento(jugador.fecha_nacimiento, categoria);
+        if (!validacionEdad.valido) {
+            return res.status(400).json({
+                message: validacionEdad.mensaje,
+            });
         }
 
         await jugador.update({
@@ -723,6 +756,106 @@ export const ChangeJugadorEquipo = async (req, res, next) => {
     } catch (error) {
         return res.status(500).json({
             message: "Error al cambiar al jugador de equipo",
+            error: error.message,
+        });
+    }
+};
+
+// Activa/desactiva un solo jugador
+export const setJugadorActivo = async (req, res, next) => {
+    try {
+        const { id_jugador, activo } = req.body;
+
+        if (!id_jugador || typeof activo !== "boolean") {
+            return res.status(400).json({
+                message: "El id del jugador y 'activo' (booleano) son obligatorios, por favor verifique",
+            });
+        }
+
+        const jugador = await Jugador.findOne({
+            where: {
+                id_jugador: id_jugador,
+            },
+        });
+
+        if (!jugador) {
+            return res.status(404).json({
+                message: "Este jugador no esta registrado, por favor verifique",
+            });
+        }
+
+        await jugador.update({ activo: activo });
+
+        return res.status(200).json({
+            message: `Jugador ${activo ? "activado" : "desactivado"} con exito`,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Error al cambiar el estado del jugador",
+            error: error.message,
+        });
+    }
+};
+
+// Activa/desactiva varios jugadores a la vez
+export const setJugadoresActivo = async (req, res, next) => {
+    try {
+        const { ids_jugadores, activo } = req.body;
+
+        if (!Array.isArray(ids_jugadores) || ids_jugadores.length === 0 || typeof activo !== "boolean") {
+            return res.status(400).json({
+                message: "'ids_jugadores' (arreglo no vacio) y 'activo' (booleano) son obligatorios, por favor verifique",
+            });
+        }
+
+        const [afectados] = await Jugador.update(
+            { activo: activo },
+            { where: { id_jugador: { [Op.in]: ids_jugadores } } }
+        );
+
+        return res.status(200).json({
+            message: `${afectados} jugador(es) ${activo ? "activado(s)" : "desactivado(s)"} con exito`,
+            afectados: afectados,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Error al cambiar el estado de los jugadores",
+            error: error.message,
+        });
+    }
+};
+
+// Activa/desactiva todos los jugadores de un equipo
+export const setJugadoresEquipoActivo = async (req, res, next) => {
+    try {
+        const { id_equipo, activo } = req.body;
+
+        if (!id_equipo || typeof activo !== "boolean") {
+            return res.status(400).json({
+                message: "'id_equipo' y 'activo' (booleano) son obligatorios, por favor verifique",
+            });
+        }
+
+        const equipo = await Equipo.findOne({ where: { id_equipo } });
+
+        if (!equipo) {
+            return res.status(404).json({
+                message: "Este equipo no esta registrado, por favor verifique",
+            });
+        }
+
+        const [afectados] = await Jugador.update(
+            { activo: activo },
+            { where: { id_equipo } }
+        );
+
+        return res.status(200).json({
+            message: `${afectados} jugador(es) ${activo ? "activado(s)" : "desactivado(s)"} con exito`,
+            afectados: afectados,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Error al cambiar el estado de los jugadores del equipo",
             error: error.message,
         });
     }

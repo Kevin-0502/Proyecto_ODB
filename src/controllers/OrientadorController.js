@@ -1,16 +1,28 @@
 import Orientador from '../models/Orientador.js'
 import OrientadorEquipo from '../models/OrientadorEquipo.js'
 import Equipo from '../models/Equipo.js'
+import InfraccionesOrientador from '../models/InfraccionesOrientador.js'
+import sequelize from '../database/DB_connection.js'
 import validations from '../utils/validations.js'
+import { literal } from 'sequelize'
 
 const { validate_DUI } = validations()
 
+//getOrientadores modificado para devolver un estado booleano de la foto en vez de la foto
 export const getOrientadores = async (req, res, next) => {
     try {
-        const orientadores = await Orientador.findAll()
+        const orientadores = await Orientador.findAll({
+            attributes: {
+                exclude: ['foto_orientador'],
+                include: [
+                    [literal("CASE WHEN DATALENGTH(foto) > 0 THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END"), 'tiene_foto']
+                ]
+            }
+        })
+
         return res.status(200).json({
             message: 'Orientadores registrados',
-            orientadores: orientadores
+            orientadores
         })
     } catch (error) {
         return res.status(500).json({
@@ -199,6 +211,7 @@ export const deleteOrientador = async (req, res, next) => {
         }
 
         const orientador = await Orientador.findOne({
+            attributes: ['dui_orientador'],
             where: {
                 dui_orientador: dui_orientador
             }
@@ -210,9 +223,24 @@ export const deleteOrientador = async (req, res, next) => {
             })
         }
 
-        await orientador.destroy()
+        // Las infracciones son historial disciplinario: no se eliminan junto con el orientador
+        const infracciones = await InfraccionesOrientador.count({ where: { dui_orientador } })
+        if (infracciones > 0) {
+            return res.status(409).json({
+                message: 'No se puede eliminar el orientador porque tiene infracciones registradas'
+            })
+        }
+
+        // Se eliminan las asignaciones a equipos (tabla intermedia) y el orientador en una sola transacción
+        const asignaciones_eliminadas = await sequelize.transaction(async (t) => {
+            const eliminadas = await OrientadorEquipo.destroy({ where: { dui_orientador }, transaction: t })
+            await orientador.destroy({ transaction: t })
+            return eliminadas
+        })
+
         return res.status(200).json({
-            message: 'Orientador eliminado con exito'
+            message: 'Orientador eliminado con exito',
+            asignaciones_eliminadas
         })
     } catch (error) {
         return res.status(500).json({
@@ -368,6 +396,76 @@ export const getOrientadoresByEquipo = async (req, res, next) => {
     } catch (error) {
         return res.status(500).json({
             message: 'Error al obtener los orientadores del equipo',
+            error: error.message
+        })
+    }
+}
+
+export const getFotoOrientador = async (req, res, next) => {
+    try {
+        const { dui_orientador } = req.body
+
+        if (!dui_orientador) {
+            return res.status(400).json({
+                message: 'El DUI del orientador es un campo obligatorio'
+            })
+        }
+
+        const orientador = await Orientador.findOne({
+            where: { dui_orientador },
+            attributes: ['dui_orientador', 'foto_orientador']
+        })
+
+        if (!orientador) {
+            return res.status(404).json({
+                message: 'Orientador no encontrado con el DUI proporcionado'
+            })
+        }
+
+        const { foto_orientador } = orientador
+        return res.status(200).json({
+            message: 'Fotografía obtenida con éxito',
+            foto_orientador: Buffer.isBuffer(foto_orientador)
+                ? foto_orientador.toString('base64')
+                : (foto_orientador ?? null),
+        })
+    } catch (error) {
+        return res.status(500).json({
+            message: 'Error al obtener la fotografía del orientador',
+            error: error.message
+        })
+    }
+}
+
+export const updateFotoOrientador = async (req, res, next) => {
+    try {
+        const { dui_orientador, foto_orientador } = req.body
+
+        if (!dui_orientador || foto_orientador == null) {
+            return res.status(400).json({
+                message: 'El DUI y la foto del orientador son campos obligatorios'
+            })
+        }
+
+        const orientador = await Orientador.findOne({
+            where: { dui_orientador }
+        })
+
+        if (!orientador) {
+            return res.status(404).json({
+                message: 'Orientador no encontrado con el DUI proporcionado'
+            })
+        }
+
+        const fotoBuffer = Buffer.from(foto_orientador, 'base64')
+        await orientador.update({ foto_orientador: fotoBuffer })
+
+        return res.status(200).json({
+            message: 'Fotografía del orientador actualizada con éxito'
+        })
+    } catch (error) {
+        return res.status(500).json({
+            message: 'Error al actualizar la fotografía del orientador',
             error: error.message
         })
     }

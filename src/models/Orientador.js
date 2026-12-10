@@ -97,6 +97,11 @@ const Orientador = sequelize.define('orientador', {
         type: DataTypes.STRING,
         allowNull: true
     },
+    foto_orientador: {
+        type: DataTypes.BLOB('long'),
+        allowNull: true,
+        field: 'foto'
+    },
     fecha_inscripcion: {
         type: DataTypes.DATE,
         allowNull: false,
