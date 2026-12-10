@@ -2,12 +2,13 @@ import Jugador from "../models/Jugador.js";
 import Equipo from "../models/Equipo.js";
 import Categoria from "../models/Categoria.js";
 import { Op, literal } from "sequelize";
-import validations, { validarAnioNacimiento } from "../utils/validations.js";
+import validations, { validarAnioNacimiento, validarFotoBase64 } from "../utils/validations.js";
 
 const { validate_DUI } = validations();
 
 // T-B40: filtro opcional ?tienenFoto=true|false sobre la columna foto_actual
-const fotoWhere = (tienenFoto) => {
+// (exportado para reutilizarlo en los endpoints del orientador, T-B50)
+export const fotoWhere = (tienenFoto) => {
     if (tienenFoto === "true") return literal("DATALENGTH(foto_actual) > 0");
     if (tienenFoto === "false") return literal("(foto_actual IS NULL OR DATALENGTH(foto_actual) = 0)");
     return null;
@@ -487,6 +488,27 @@ export const updateJugador = async (req, res, next) => {
             });
         }
 
+        // T-B41: validar el año de nacimiento contra la categoría del equipo destino.
+        // Solo si cambia el año o el equipo: muchos jugadores ya registrados quedaron fuera
+        // del rango al pasar el año y deben poder editarse sin tocar esos datos.
+        const cambiaAnioOEquipo =
+            String(id_equipo).trim() !== String(jugador.id_equipo).trim() ||
+            String(fecha_nacimiento).slice(0, 4) !==
+                String(new Date(jugador.fecha_nacimiento).getUTCFullYear());
+
+        if (cambiaAnioOEquipo) {
+            const categoria = await Categoria.findOne({
+                where: { id_categoria: equipo.id_categoria },
+            });
+
+            const validacionEdad = validarAnioNacimiento(fecha_nacimiento, categoria);
+            if (!validacionEdad.valido) {
+                return res.status(400).json({
+                    message: validacionEdad.mensaje,
+                });
+            }
+        }
+
         await jugador.update({
             nombre1: nombre1,
             nombre2: nombre2,
@@ -793,6 +815,13 @@ export const updateFotoJugador = async (req, res, next) => {
             });
         }
 
+        const validacionFoto = validarFotoBase64(foto_actual);
+        if (!validacionFoto.valido) {
+            return res.status(400).json({
+                message: validacionFoto.mensaje,
+            });
+        }
+
         const jugador = await Jugador.findOne({ where: { id_jugador } });
 
         if (!jugador) {
@@ -801,8 +830,7 @@ export const updateFotoJugador = async (req, res, next) => {
             });
         }
 
-        const fotoBuffer = Buffer.from(foto_actual, "base64");
-        await jugador.update({ foto_actual: fotoBuffer });
+        await jugador.update({ foto_actual: validacionFoto.buffer });
 
         return res.status(200).json({
             message: "Foto actualizada con éxito",
